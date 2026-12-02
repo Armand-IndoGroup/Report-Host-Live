@@ -12,7 +12,7 @@
 <script>try{var t=localStorage.getItem('tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <header class="hero">
@@ -37,6 +37,7 @@
           <input type="date" id="tanggal" required>
           <span class="tgl-teks" id="tglTeks"></span>
           <span class="chips"><button type="button" class="chip" data-hari="0">Hari ini</button><button type="button" class="chip" data-hari="1">Kemarin</button></span>
+          <span class="malam" id="malam" hidden>🌙 Sudah lewat tengah malam — tanggal otomatis diisi <b>kemarin</b>. Ganti ke "Hari ini" hanya kalau live-nya memang setelah jam 00:00.</span>
         </label>
         <label class="field">
           <span>Nama Host Live</span>
@@ -90,6 +91,7 @@
     <div class="c-submit">
       <div class="ringkas" id="ringkas"></div>
       <button type="submit" id="kirim" class="btn">Kirim Laporan</button>
+      <p class="simpan" id="simpan" hidden></p>
       <p class="hint center">Tekan <kbd>Enter</kbd> untuk pindah ke kotak berikutnya · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> untuk kirim</p>
     </div>
    </div>
@@ -109,7 +111,7 @@
 </main>
 <footer>Data masuk langsung ke Google Sheet laporan Host Live.</footer>
 
-<script src="config.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="config.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

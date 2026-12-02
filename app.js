@@ -22,11 +22,17 @@
     const r = await fetch(API + '?' + new URLSearchParams(params));
     return r.json();
   }
-  async function postJSON(body) {
+  async function postJSON(body, ms) {
     // text/plain → tanpa preflight CORS, aman untuk Apps Script
-    const r = await fetch(API, { method: 'POST', body: JSON.stringify(body) });
-    return r.json();
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 60000);
+    try {
+      const r = await fetch(API, { method: 'POST', body: JSON.stringify(body), signal: ac.signal });
+      return await r.json();
+    } finally { clearTimeout(t); }
   }
+  // kode unik per laporan: kalau koneksi putus lalu dikirim ulang, server tahu itu laporan yang sama
+  const kodeKirim = () => 'K' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const jamWIB = () => new Date(Date.now() + 7 * 3600e3).getUTCHours();
 
 
   /* ---------- roster ---------- */
@@ -266,7 +272,7 @@
     b.innerHTML = list.length === 1 ? list[0] : '<b>Periksa lagi:</b><ul>' + list.map(x => `<li>${x}</li>`).join('') + '</ul>';
     b.hidden = false; b.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
-  let terakhir = null;
+  let terakhir = null, kirimKode = null;
   async function kirim(ev) {
     ev.preventDefault();
     const err = validasi(); if (err.length) { tampilWarn([]); return tampilErr(err); }
@@ -281,22 +287,35 @@
       if (w.length) return tampilWarn(w, () => { tampilWarn([]); kirim({ preventDefault() {}, sudahCek: true }); });
     }
     tampilWarn([]);
-    const btn = $('kirim'); btn.disabled = true; btn.textContent = 'Mengirim…';
+    // kode yang sama dipakai ulang selama isian belum berubah (mencegah laporan dobel saat kirim ulang)
+    const sidik = JSON.stringify(body);
+    if (!kirimKode || kirimKode.sidik !== sidik) kirimKode = { sidik, kode: kodeKirim() };
+    body.kirimId = kirimKode.kode;
+    const btn = $('kirim'), info = $('simpan');
+    btn.disabled = true; btn.textContent = 'Menyimpan…';
+    info.textContent = 'Sedang menyimpan ke Google Sheet… jangan tutup halaman ini.'; info.hidden = false;
     try {
-      const res = await postJSON(body);
-      if (!res.ok) return tampilErr(res.errors || ['Gagal mengirim.']);
-      terakhir = body;
+      let res;
+      try { res = await postJSON(body, 45000); }
+      catch (e1) {                       // koneksi putus / terlalu lama → coba sekali lagi otomatis
+        info.textContent = 'Koneksi lambat, mencoba lagi otomatis… jangan tutup halaman ini.';
+        await new Promise(r => setTimeout(r, 2000));
+        res = await postJSON(body, 60000);
+      }
+      const sudah = !res.ok && res.duplicate;  // laporan yang sama sudah tersimpan sebelumnya
+      if (!res.ok && !sudah) return tampilErr(res.errors || ['Gagal mengirim.']);
+      terakhir = body; kirimKode = null;
       $('doneTxt').innerHTML = `${body.host} · ${fmtTgl(body.tanggal)} · ${body.mulai}–${body.selesai} · <b>${body.platform}</b>` +
         (res.telat ? '<br><span style="color:var(--err)">Tercatat terlambat (lewat H+1 17:00).</span>' : '') +
-        '';
+        (sudah || res.ulang ? '<br><span style="color:var(--ok)">✓ Laporan ini sudah tersimpan sebelumnya — tidak tercatat dobel.</span>' : '');
       const label = { impressions: 'Impressions', views: 'Views', viewers: 'Viewers', share: 'Share', klik: 'Klik Produk', terjual: 'Terjual' };
       $('doneAngka').innerHTML = ANGKA.map(k => `<div><small>${label[k]}</small><b>${DESIMAL().includes(k) ? String(body[k]).replace('.', ',') : fmtRibu(body[k])}</b></div>`).join('');
       $('doneHari').innerHTML = '<div class="skel w80"></div><div class="skel w60"></div>';
       $('form').hidden = true; $('done').hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' });
       tampilHariIni(body);
     } catch (e) {
-      tampilErr(['Koneksi gagal. Cek internet lalu coba kirim lagi — isianmu tidak hilang.']);
-    } finally { btn.disabled = false; btn.textContent = 'Kirim Laporan'; }
+      tampilErr(['Koneksi terputus sebelum ada jawaban. Laporanmu <b>mungkin sudah tersimpan</b> — tekan Kirim sekali lagi: kalau sudah tersimpan, website akan bilang "sudah tersimpan" dan tidak akan dobel. Isianmu tidak hilang.']);
+    } finally { btn.disabled = false; btn.textContent = 'Kirim Laporan'; info.hidden = true; }
   }
   async function tampilHariIni(body) {
     let s; try { s = await getJSON({ action: 'status', host: body.host, tanggal: body.tanggal }); } catch (e) { $('doneHari').innerHTML = ''; return; }
@@ -332,6 +351,7 @@
       $('host').innerHTML = '<option value="">—</option>';
     }
     $('tanggal').value = state.today || isoToday();
+    if (jamWIB() < 5) { $('tanggal').value = geserHari(1); $('malam').hidden = false; }  // 00:00–04:59 → biasanya laporan live kemarin
     $('host').classList.remove('loading');
     $('tanggal').max = isoToday();
     tandaiChip(); tulisTgl(); ringkas();
@@ -339,7 +359,7 @@
     cekStatus();
   }
 
-  $('tanggal').addEventListener('change', () => { tandaiChip(); tulisTgl(); ringkas(); tampilWarn([]); isiHost(); cekStatus(); });
+  $('tanggal').addEventListener('change', () => { $('malam').hidden = !(jamWIB() < 5 && $('tanggal').value === geserHari(1)); tandaiChip(); tulisTgl(); ringkas(); tampilWarn([]); isiHost(); cekStatus(); });
   $('host').addEventListener('change', () => { fieldErr('host', ''); isiBrand(); ringkas(); cekStatus(); });
   $('bantu').addEventListener('change', isiBrand);
   document.querySelectorAll('#platform button').forEach(b => b.addEventListener('click', () => setPlatform(b.dataset.v)));

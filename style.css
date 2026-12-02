@@ -182,3 +182,8 @@ h2{font-weight:700;letter-spacing:-.01em;font-size:18px}
 .field>span{font-weight:600}
 /* 6: jarak lebih longgar di HP */
 @media (max-width:959px){.field{margin-bottom:16px}.row2,.grid{gap:2px 14px}.chips{gap:8px}}
+/* v9: pengingat tengah malam & status menyimpan */
+.malam{display:block;margin-top:8px;font-size:13px;line-height:1.45;color:var(--warntext);background:var(--warnbg);border-radius:10px;padding:8px 10px}
+.malam[hidden]{display:none!important}
+.simpan{font-size:13px;color:var(--muted);text-align:center;margin:8px 0 0}
+.simpan[hidden]{display:none!important}

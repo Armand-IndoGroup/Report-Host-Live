@@ -55,8 +55,15 @@ apps-script/Code.gs                               ← penghubung ke Google Sheet
 
 > Kalau `API_URL` kosong atau salah, website menampilkan pesan merah **"belum tersambung"** dan tombol kirim dikunci.
 
-### Memperbarui Apps Script (wajib setelah versi ini)
-Tempel ulang `apps-script/Code.gs` lalu **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**.
+### Memperbarui Apps Script (wajib setelah versi ini — v9, 2 Des 2026)
+1. Tempel ulang `apps-script/Code.gs`, simpan.
+2. Di toolbar pilih fungsi **pasangOtomatis** → **Run** (sekali saja; izinkan akses jika diminta).
+   Ini memasang pemicu 15 menit yang menghitung sheet SESI dan menyiapkan cache supaya kirim laporan cepat.
+3. **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**.
+
+Catatan v9: sheet SESI tidak lagi berisi rumus — isinya diperbarui otomatis setiap 15 menit.
+Nama host baru di ROSTER muncul di website paling lambat 15 menit (atau jalankan `hitungSesi` manual).
+Jangan menambah baris manual di paling bawah RAW_DATA; kalau terpaksa, jalankan `hitungSesi` sesudahnya.
 
 ### Mengubah kode Apps Script nanti
 Setelah mengedit `Code.gs`: **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**
