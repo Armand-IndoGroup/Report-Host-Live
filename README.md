@@ -55,6 +55,13 @@ apps-script/Code.gs                               ← penghubung ke Google Sheet
 
 > Kalau `API_URL` kosong atau salah, website menampilkan pesan merah **"belum tersambung"** dan tombol kirim dikunci.
 
+### v10 (5 Des 2026)
+- Status "laporan yang belum lengkap" tiap host disiapkan tiap 15 menit di cache → memilih nama instan.
+- Daftar nama disimpan di browser → langsung muncul saat halaman dibuka.
+- Laporan dengan jam yang belum terjadi ditolak (cegah salah tanggal).
+- Website mengecek baris kosong terakhir sebelum menulis (tidak menimpa baris Tally/manual, tidak meninggalkan celah).
+- Setelah menempel Code.gs v10: jalankan `pasangOtomatis` sekali (juga menghapus baris kosong di RAW_DATA), lalu Deploy → New version.
+
 ### Memperbarui Apps Script (wajib setelah versi ini — v9, 2 Des 2026)
 1. Tempel ulang `apps-script/Code.gs`, simpan.
 2. Di toolbar pilih fungsi **pasangOtomatis** → **Run** (sekali saja; izinkan akses jika diminta).

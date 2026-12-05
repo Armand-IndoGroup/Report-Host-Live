@@ -18,10 +18,15 @@
     return /^\d{1,3}([.,]\d{3})+$/.test(s) ? Number(s.replace(/[.,]/g, '')) : NaN; // hanya pemisah ribuan yang sah
   };
   const fmtRibu = (n) => n.toLocaleString('id-ID');
-  async function getJSON(params) {
-    const r = await fetch(API + '?' + new URLSearchParams(params));
-    return r.json();
+  async function getJSON(params, ms) {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 25000);
+    try { const r = await fetch(API + '?' + new URLSearchParams(params), { signal: ac.signal }); return await r.json(); }
+    finally { clearTimeout(t); }
   }
+  // daftar nama disimpan di browser → langsung muncul saat halaman dibuka, lalu diperbarui diam-diam
+  const SIMPAN_META = 'lhl-meta-v1';
+  const metaLokal = () => { try { const m = JSON.parse(localStorage.getItem(SIMPAN_META) || 'null'); return m && m.roster && m.roster.length ? m : null; } catch (e) { return null; } };
+  const simpanMeta = (m) => { try { localStorage.setItem(SIMPAN_META, JSON.stringify({ roster: m.roster, brands: m.brands })); } catch (e) {} };
   async function postJSON(body, ms) {
     // text/plain → tanpa preflight CORS, aman untuk Apps Script
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 60000);
@@ -74,8 +79,14 @@
     box.innerHTML = '<div class="skel w60"></div><div class="skel w80"></div><div class="skel w40"></div>';
     let s;
     try { s = await getJSON({ action: 'status', host: h, tanggal: $('tanggal').value || isoToday() }); }
-    catch (e) { if (my === statusReq) box.hidden = true; return; }
-    if (my !== statusReq || !s.ok) return;
+    catch (e) { s = null; }
+    if (my !== statusReq) return;
+    if (!s || !s.ok) {                      // gagal / terlalu lama → jangan berputar terus
+      box.className = 'status c-status';
+      box.innerHTML = 'Status laporanmu belum bisa dimuat (koneksi lambat). Kamu tetap bisa mengisi dan mengirim laporan. <button type="button" class="link" id="cobaStatus">Coba lagi</button>';
+      document.getElementById('cobaStatus').addEventListener('click', cekStatus);
+      return;
+    }
     state.statistik = s.statistik || {};
     state.lastStatus = s;
     renderStatus();
@@ -261,10 +272,24 @@
     if (!$('mulai').value) bad('mulai', 'Jam mulai belum diisi.');
     if (!$('selesai').value) bad('selesai', 'Jam selesai belum diisi.');
     if ($('mulai').value && $('mulai').value === $('selesai').value) bad('selesai', 'Jam mulai dan selesai sama.');
+    const jb = jamBelumTerjadi();
+    if (jb) bad(jb.id, jb.msg);
     if (!state.platform) e.push('Pilih platform (TikTok / Shopee).');
     if (!$('brand').value || $('brand').value === '—') e.push('Brand tidak ditemukan di ROSTER untuk tanggal ini. Hubungi admin.');
     ANGKA.forEach(k => { const v = num($(k).value, DESIMAL().includes(k)); if (isNaN(v) || v < 0) bad(k, `Isian "${$(k).closest('.field').querySelector('span').textContent}" harus angka.`); });
     return e;
+  }
+  // jam yang belum terjadi (mis. tanggal "Hari ini" padahal live-nya kemarin malam)
+  function jamBelumTerjadi() {
+    const t = $('tanggal').value, a = $('mulai').value, b = $('selesai').value;
+    if (!t || !a || !b || t > isoToday()) return null;
+    const now = new Date(Date.now() + 7 * 3600e3), hari = (Date.parse(t + 'T00:00:00Z') - Date.parse(isoToday() + 'T00:00:00Z')) / 864e5;
+    const nowM = now.getUTCHours() * 60 + now.getUTCMinutes();
+    const m = (x) => +x.slice(0, 2) * 60 + +x.slice(3);
+    const mulai = hari * 1440 + m(a), selesai = hari * 1440 + m(b) + (m(b) <= m(a) ? 1440 : 0);
+    if (mulai > nowM + 10) return { id: 'mulai', msg: `Jam mulai ${a} di tanggal ini belum terjadi. Kalau live-nya kemarin, pilih "Kemarin".` };
+    if (selesai > nowM + 30) return { id: 'selesai', msg: `Jam selesai ${b} belum terjadi. Kirim setelah live selesai, atau cek tanggal/jamnya.` };
+    return null;
   }
   function tampilErr(list) {
     const b = $('formErr');
@@ -338,12 +363,26 @@
 
   /* ---------- mulai ---------- */
   async function init() {
-    try {
+    const lokal = TERSAMBUNG ? metaLokal() : null;
+    if (lokal) {                            // tampilkan daftar nama tersimpan dulu, perbarui di belakang
+      state.roster = lokal.roster; state.brands = lokal.brands; state.today = isoToday();
+      getJSON({ action: 'meta' }).then(m => {
+        if (!m || !m.ok) return;
+        const beda = JSON.stringify(m.roster) !== JSON.stringify(state.roster) || JSON.stringify(m.brands) !== JSON.stringify(state.brands);
+        simpanMeta(m);
+        if (!beda) return;                  // tidak ada perubahan → jangan ganggu isian
+        const h0 = $('host').value;
+        state.roster = m.roster; state.brands = m.brands;
+        isiHost(); ringkas();
+        if ($('host').value !== h0) cekStatus();
+      }).catch(() => {});
+    } else try {
       $('host').classList.add('loading');
       if (!TERSAMBUNG) throw new Error('URL /exec di config.js belum diisi atau salah');
-      const m = await getJSON({ action: 'meta' });
+      const m = await getJSON({ action: 'meta' }, 45000);
       if (!m.ok) throw new Error(m.error);
       state.roster = m.roster; state.brands = m.brands; state.today = m.today || isoToday();
+      simpanMeta(m);
     } catch (e) {
       $('loadErr').innerHTML = '<b>Website belum tersambung ke Google Sheet.</b> Laporan tidak bisa dikirim — hubungi admin.<br><small>(' + e.message + ')</small>';
       $('loadErr').hidden = false;
