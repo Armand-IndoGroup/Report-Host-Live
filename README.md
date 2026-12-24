@@ -55,6 +55,13 @@ apps-script/Code.gs                               ← penghubung ke Google Sheet
 
 > Kalau `API_URL` kosong atau salah, website menampilkan pesan merah **"belum tersambung"** dan tombol kirim dikunci.
 
+### v11 (24 Des 2026) — live non-stop bergilir (Batik Indonesia)
+- Kalau brand host = Indonesia, muncul kotak **Giliran Host Live**: pengirim memilih host tiap giliran dan jam serahnya; giliran terakhir otomatis nama pengirim. Ada pilihan "Bukan non-stop hari ini" (ada jeda → setiap host lapor sendiri).
+- Giliran harus tersambung tanpa jeda; disimpan di RAW_DATA kolom Q ("16:00–20:00 Dimas; 20:00–00:00 Bakti"). KREDIT membagi jam & angka ke tiap host sesuai giliran.
+- "Kirim platform lain" memakai giliran yang sama. Peringatan durasi > 6 jam tidak muncul untuk laporan bergiliran.
+- Apps Script v11: memeriksa giliran (tanpa jeda, pengirim = giliran terakhir, host aktif) dan sheet SESI hanya menagih pengirim (TikTok & Shopee).
+- Setelah menempel Code.gs v11: Deploy → Manage deployments → Edit → New version (tidak perlu menjalankan pasangOtomatis lagi).
+
 ### v10 (5 Des 2026)
 - Status "laporan yang belum lengkap" tiap host disiapkan tiap 15 menit di cache → memilih nama instan.
 - Daftar nama disimpan di browser → langsung muncul saat halaman dibuka.

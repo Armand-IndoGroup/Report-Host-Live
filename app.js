@@ -133,7 +133,7 @@
       if (ev && ev.target === $(id + 'J') && $(id + 'J').value && !$(id + 'M').value) $(id + 'M').value = '00';
       const j = $(id + 'J').value, m = $(id + 'M').value;
       $(id).value = j && m ? j + ':' + m : '';
-      cekJam(); durasi(); ringkas();
+      cekJam(); durasi(); gambarGiliran(); ringkas();
     };
     $(id + 'J').addEventListener('change', sync); $(id + 'M').addEventListener('change', sync);
   });
@@ -177,6 +177,7 @@
     if (state.platform) p.push(state.platform);
     if ($('tanggal').value) p.push(fmtTgl($('tanggal').value));
     if ($('mulai').value && $('selesai').value) p.push(`${$('mulai').value}–${$('selesai').value}`);
+    if (modeGiliran()) p.push(`giliran ${gil.filter(g => g.h).length} host`);
     $('ringkas').innerHTML = p.join(' · ');
   }
 
@@ -197,7 +198,8 @@
     const m = (t) => +t.slice(0, 2) * 60 + +t.slice(3);
     let dur = m(body.selesai) - m(body.mulai); const lewat = dur <= 0; if (lewat) dur += 1440;
     const jj = `${Math.floor(dur / 60)} jam ${dur % 60} menit`;
-    if (dur > 6 * 60) w.push(`Durasi live <b>${jj}</b> (${body.mulai}–${body.selesai}). Biasanya satu sesi ≤ 4 jam — cek lagi jam mulai/selesai.`);
+    const gilir = !!(body.giliran && body.giliran.length);
+    if (dur > 6 * 60 && !gilir) w.push(`Durasi live <b>${jj}</b> (${body.mulai}–${body.selesai}). Biasanya satu sesi ≤ 4 jam — cek lagi jam mulai/selesai.`);
     else if (lewat && m(body.selesai) > 6 * 60) w.push(`Jam selesai (${body.selesai}) lebih awal dari jam mulai (${body.mulai}). Apakah live memang melewati tengah malam?`);
     if (dur < 15) w.push(`Durasi live hanya <b>${jj}</b>.`);
     if (body.impressions > 0 && body.views > body.impressions) w.push(`Jumlah Penonton/Views (${f(body.views)}) lebih besar dari Dilihat/Impressions (${f(body.impressions)}). Mungkin tertukar?`);
@@ -205,7 +207,7 @@
     if (body.platform === 'TikTok' && body.views > 0 && body.klik > body.views * 3) w.push(`Klik Produk TikTok (${f(body.klik)}) jauh di atas Jumlah Penonton (${f(body.views)}).`);
     if (['impressions', 'views', 'viewers', 'klik', 'terjual'].every(k => !body[k])) w.push('Semua angka performa bernilai 0.');
     const st = (state.statistik || {})[body.platform];
-    if (st) {
+    if (st && !gilir) {
       if (body.terjual > Math.max(st.terjual * 3, st.terjual + 10)) w.push(`Produk Terjual <b>${f(body.terjual)}</b> jauh di atas rata-ratamu di ${body.platform} (±${f(st.terjual)} per sesi).`);
       if (st.views > 0 && body.views > Math.max(st.views * 5, st.views + 2000)) w.push(`Jumlah Penonton <b>${f(body.views)}</b> jauh di atas rata-ratamu di ${body.platform} (±${f(st.views)} per sesi).`);
     }
@@ -258,8 +260,115 @@
     return Date.now() > batas.getTime();
   }
 
+  /* ---------- giliran host (live non-stop bergilir: satu laporan untuk beberapa host) ---------- */
+  // brand yang memakai live non-stop bergilir (lihat adaGiliran)
+  const WARNA = [262, 168, 22, 330, 205, 45];
+  let gil = [];                                   // [{h: 'Dimas', s: '20:00'}] — s = jam serah ke giliran berikutnya
+  function keM(t) { return +t.slice(0, 2) * 60 + +t.slice(3); }
+  function keJam(m) { m = ((m % 1440) + 1440) % 1440; return dua(Math.floor(m / 60)) + ':' + dua(m % 60); }
+  function brandSekarang() { return $('bantu').checked ? $('brand').value : brandRoster(); }
+  function adaGiliran() { return ['Indonesia'].includes(brandSekarang()) && !!$('host').value; }
+  function modeGiliran() { return adaGiliran() && !$('bukanNS').checked; }
+  function rentangLive() {                         // menit mulai & selesai laporan (selesai bisa > 1440)
+    const a = $('mulai').value, b = $('selesai').value;
+    if (!a || !b) return null;
+    const A = keM(a); let B = keM(b); if (B <= A) B += 1440;
+    return { A, B };
+  }
+  function siapkanGiliran() {
+    const tampil = adaGiliran();
+    $('gilBox').hidden = !tampil;
+    if (!tampil) return;
+    $('gilIsi').hidden = $('bukanNS').checked;
+    if (!gil.length) gil = [{ h: '', s: '' }, { h: $('host').value, s: '' }];
+    gil[gil.length - 1].h = $('host').value;       // pengirim = giliran terakhir
+    gambarGiliran();
+  }
+  function hostPilihan() {
+    const iso = $('tanggal').value || state.today, br = brandSekarang();
+    return aktifPada(iso).sort((x, y) => (y.brand === br) - (x.brand === br) || x.host.localeCompare(y.host)).map(r => r.host);
+  }
+  function gambarGiliran() {
+    if ($('gilBox').hidden || $('bukanNS').checked) return;
+    const R = rentangLive(), rows = $('gilRows');
+    $('gilA').textContent = $('mulai').value; $('gilB').textContent = $('selesai').value;
+    if (!R) { rows.innerHTML = '<p class="hint">Isi Jam Mulai dan Jam Selesai Live dulu (jam mulai giliran pertama dan jam selesai giliran terakhir).</p>'; $('gilBar').innerHTML = ''; $('gilCek').textContent = ''; return; }
+    // jam serah yang tidak masuk akal lagi (mis. jam mulai/selesai diubah) → kosongkan
+    let prev = R.A;
+    gil.forEach((g, i) => {
+      if (i === gil.length - 1) { g.s = ''; return; }
+      if (g.s) { let m = keM(g.s); while (m <= prev) m += 1440; if (m >= R.B) g.s = ''; else prev = m; }
+    });
+    const hosts = hostPilihan();
+    prev = R.A;
+    rows.innerHTML = gil.map((g, i) => {
+      const akhir = i === gil.length - 1, dari = keJam(prev);
+      let serah = '';
+      if (!akhir) {
+        const opsi = ['<option value="">Jam serah</option>'];
+        for (let m = Math.ceil((prev + 5) / 5) * 5; m < R.B; m += 5) opsi.push(`<option${keJam(m) === g.s ? ' selected' : ''}>${keJam(m)}</option>`);
+        serah = `<select data-i="${i}" data-k="s" aria-label="Jam serah giliran ${i + 1}">${opsi.join('')}</select>`;
+        if (g.s) { let m = keM(g.s); while (m <= prev) m += 1440; prev = m; }
+      } else serah = `<span class="gil-sampai-teks">${keJam(R.B)}</span>`;
+      const hsel = akhir
+        ? `<select disabled aria-label="Host giliran terakhir (pengirim)" title="Giliran terakhir = pengirim laporan"><option>${g.h}</option></select>`
+        : `<select data-i="${i}" data-k="h" aria-label="Host giliran ${i + 1}"><option value="">Pilih host…</option>${hosts.map(h => `<option${h === g.h ? ' selected' : ''}>${h}</option>`).join('')}</select>`;
+      const del = gil.length > 2 && !akhir ? `<button type="button" class="gil-del" data-del="${i}" aria-label="Hapus giliran ${i + 1}">✕</button>` : '<span></span>';
+      return `<div class="gil-row"><span class="gil-no">${i + 1}</span><span class="gil-dari">${dari}</span><span>–</span>${serah}${hsel}${del}</div>`;
+    }).join('');
+    $('gilAdd').hidden = gil.length >= 6;
+    gambarBar();
+  }
+  function potongan() {                            // [{h, a, b}] dari isian sekarang (hanya yang lengkap)
+    const R = rentangLive(); if (!R) return [];
+    let prev = R.A; const out = [];
+    for (let i = 0; i < gil.length; i++) {
+      const g = gil[i], akhir = i === gil.length - 1;
+      let b = R.B; if (!akhir) { if (!g.s) break; b = keM(g.s); while (b <= prev) b += 1440; }
+      out.push({ h: g.h, a: prev, b }); prev = b;
+    }
+    return out;
+  }
+  function gambarBar() {
+    const R = rentangLive(), bar = $('gilBar'); bar.innerHTML = '';
+    if (!R) return;
+    const p = potongan(), tot = R.B - R.A, nama = [...new Set(gil.map(g => g.h).filter(Boolean))];
+    p.forEach(x => {
+      const d = document.createElement('div'), hue = WARNA[nama.indexOf(x.h) % WARNA.length];
+      d.style.left = ((x.a - R.A) / tot * 100) + '%'; d.style.width = ((x.b - x.a) / tot * 100) + '%';
+      d.style.background = x.h ? `hsla(${hue},65%,55%,.32)` : 'transparent';
+      d.textContent = x.h || '?'; bar.appendChild(d);
+    });
+    const e = cekGiliran(), c = $('gilCek');
+    if (e.length) { c.className = 'gil-cek err'; c.textContent = e[0]; return; }
+    const jam = {}; p.forEach(x => jam[x.h] = (jam[x.h] || 0) + (x.b - x.a));
+    c.className = 'gil-cek ok';
+    c.textContent = '✓ Tersambung tanpa putus · ' + Object.keys(jam).map(h => `${h} ${Math.round(jam[h] / 6) / 10} jam (${Math.round(jam[h] / tot * 100)}%)`).join(' · ');
+  }
+  function cekGiliran() {                          // pesan kesalahan isian giliran (kosong = aman)
+    const R = rentangLive(); if (!R) return ['Isi jam mulai dan jam selesai live.'];
+    for (let i = 0; i < gil.length - 1; i++) {
+      if (!gil[i].h) return [`Giliran ${i + 1}: pilih nama host.`];
+      if (!gil[i].s) return [`Giliran ${i + 1} (${gil[i].h}): pilih jam serah ke giliran berikutnya.`];
+    }
+    if (gil.length < 2) return ['Live bergilir minimal 2 host. Kalau hanya kamu sendiri, centang "Bukan non-stop hari ini".'];
+    return [];
+  }
+  $('gilRows').addEventListener('change', (ev) => {
+    const t = ev.target; if (!t.dataset.k) return;
+    gil[+t.dataset.i][t.dataset.k] = t.value;
+    if (t.dataset.k === 's') gambarGiliran(); else gambarBar();
+    ringkas();
+  });
+  $('gilRows').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-del]'); if (!b) return;
+    gil.splice(+b.dataset.del, 1); gambarGiliran(); ringkas();
+  });
+  $('gilAdd').addEventListener('click', () => { gil.splice(gil.length - 1, 0, { h: '', s: '' }); gambarGiliran(); });
+  $('bukanNS').addEventListener('change', () => { siapkanGiliran(); ringkas(); });
+
   /* ---------- kirim ---------- */
-  const ANGKA = ['impressions', 'views', 'viewers', 'share', 'klik', 'terjual'];
+  const ANGKA =['impressions', 'views', 'viewers', 'share', 'klik', 'terjual'];
   function validasi() {
     const e = [];
     document.querySelectorAll('.bad').forEach(x => x.classList.remove('bad'));
@@ -277,6 +386,7 @@
     if (!state.platform) e.push('Pilih platform (TikTok / Shopee).');
     if (!$('brand').value || $('brand').value === '—') e.push('Brand tidak ditemukan di ROSTER untuk tanggal ini. Hubungi admin.');
     ANGKA.forEach(k => { const v = num($(k).value, DESIMAL().includes(k)); if (isNaN(v) || v < 0) bad(k, `Isian "${$(k).closest('.field').querySelector('span').textContent}" harus angka.`); });
+    if (modeGiliran()) cekGiliran().forEach(x => e.push('Giliran host: ' + x));
     return e;
   }
   // jam yang belum terjadi (mis. tanggal "Hari ini" padahal live-nya kemarin malam)
@@ -307,6 +417,7 @@
       platform: state.platform, brand: $('bantu').checked ? $('brand').value : '',
     };
     ANGKA.forEach(k => body[k] = num($(k).value, DESIMAL().includes(k)));
+    if (modeGiliran()) body.giliran = potongan().map(x => ({ mulai: keJam(x.a), selesai: keJam(x.b), host: x.h }));
     if (!ev.sudahCek) {
       const w = janggal(body);
       if (w.length) return tampilWarn(w, () => { tampilWarn([]); kirim({ preventDefault() {}, sudahCek: true }); });
@@ -331,6 +442,7 @@
       if (!res.ok && !sudah) return tampilErr(res.errors || ['Gagal mengirim.']);
       terakhir = body; kirimKode = null;
       $('doneTxt').innerHTML = `${body.host} · ${fmtTgl(body.tanggal)} · ${body.mulai}–${body.selesai} · <b>${body.platform}</b>` +
+        (body.giliran ? '<br><small>Giliran: ' + body.giliran.map(g => `${g.host} ${g.mulai}–${g.selesai}`).join(' → ') + '</small>' : '') +
         (res.telat ? '<br><span style="color:var(--err)">Tercatat terlambat (lewat H+1 17:00).</span>' : '') +
         (sudah || res.ulang ? '<br><span style="color:var(--ok)">✓ Laporan ini sudah tersimpan sebelumnya — tidak tercatat dobel.</span>' : '');
       const label = { impressions: 'Impressions', views: 'Views', viewers: 'Viewers', share: 'Share', klik: 'Klik Produk', terjual: 'Terjual' };
@@ -355,7 +467,8 @@
   function ulang(samaSesi) {
     ANGKA.forEach(k => $(k).value = '');
     if (samaSesi && terakhir) setPlatform(terakhir.platform === 'TikTok' ? 'Shopee' : 'TikTok');
-    else { setJam('mulai', ''); setJam('selesai', ''); $('host').value = ''; isiBrand(); setPlatform(''); durasi(); }
+    else { setJam('mulai', ''); setJam('selesai', ''); $('host').value = ''; gil = []; $('bukanNS').checked = false; isiBrand(); setPlatform(''); durasi(); }
+    siapkanGiliran();
     document.querySelectorAll('.fe').forEach(x => x.remove()); document.querySelectorAll('.bad').forEach(x => x.classList.remove('bad'));
     tampilWarn([]); $('done').hidden = true; $('form').hidden = false; ringkas(); cekStatus();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -398,9 +511,10 @@
     cekStatus();
   }
 
-  $('tanggal').addEventListener('change', () => { $('malam').hidden = !(jamWIB() < 5 && $('tanggal').value === geserHari(1)); tandaiChip(); tulisTgl(); ringkas(); tampilWarn([]); isiHost(); cekStatus(); });
-  $('host').addEventListener('change', () => { fieldErr('host', ''); isiBrand(); ringkas(); cekStatus(); });
-  $('bantu').addEventListener('change', isiBrand);
+  $('tanggal').addEventListener('change', () => { $('malam').hidden = !(jamWIB() < 5 && $('tanggal').value === geserHari(1)); tandaiChip(); tulisTgl(); ringkas(); tampilWarn([]); isiHost(); siapkanGiliran(); cekStatus(); });
+  $('host').addEventListener('change', () => { fieldErr('host', ''); isiBrand(); siapkanGiliran(); ringkas(); cekStatus(); });
+  $('bantu').addEventListener('change', () => { isiBrand(); siapkanGiliran(); ringkas(); });
+  $('brand').addEventListener('change', () => { siapkanGiliran(); ringkas(); });
   document.querySelectorAll('#platform button').forEach(b => b.addEventListener('click', () => setPlatform(b.dataset.v)));
   $('form').addEventListener('submit', kirim);
   $('lagiPlatform').addEventListener('click', () => ulang(true));

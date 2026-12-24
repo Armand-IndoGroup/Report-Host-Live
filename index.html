@@ -12,7 +12,7 @@
 <script>try{var t=localStorage.getItem('tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <header class="hero">
@@ -49,6 +49,19 @@
         <div class="field"><span>Jam Selesai Live</span><input type="hidden" id="selesai"><div class="jam" data-for="selesai"><select id="selesaiJ" aria-label="Jam selesai"></select><b>:</b><select id="selesaiM" aria-label="Menit selesai"></select></div></div>
       </div>
       <p id="durasi" class="hint"></p>
+    </section>
+
+    <section class="card c-gil" id="gilBox" hidden>
+      <div class="gil-top"><h2>Giliran Host Live</h2><span class="gil-badge">Live non-stop bergilir</span></div>
+      <label class="check"><input type="checkbox" id="bukanNS"> Bukan non-stop hari ini (ada jeda, setiap host lapor sendiri)</label>
+      <div id="gilIsi">
+        <p class="hint">Isi siapa saja yang live dan jam berapa ia menyerahkan live ke host berikutnya. Giliran terakhir otomatis namamu (pengirim). Angka performa dibagi ke setiap host sesuai lama live-nya.</p>
+        <div id="gilRows"></div>
+        <button type="button" class="gil-add" id="gilAdd">+ Tambah giliran</button>
+        <div class="gil-axis"><span id="gilA"></span><span id="gilB"></span></div>
+        <div class="gil-bar" id="gilBar" aria-hidden="true"></div>
+        <p class="gil-cek" id="gilCek" aria-live="polite"></p>
+      </div>
     </section>
 
     <section class="card c-plat">
@@ -111,7 +124,7 @@
 </main>
 <footer>Data masuk langsung ke Google Sheet laporan Host Live.</footer>
 
-<script src="config.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

@@ -187,3 +187,25 @@ h2{font-weight:700;letter-spacing:-.01em;font-size:18px}
 .malam[hidden]{display:none!important}
 .simpan{font-size:13px;color:var(--muted);text-align:center;margin:8px 0 0}
 .simpan[hidden]{display:none!important}
+/* v11: giliran host (live non-stop bergilir) */
+.c-gil[hidden]{display:none!important}
+.gil-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.gil-top h2{margin:0}
+.gil-badge{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--okbg);color:var(--ok);font-weight:600}
+#gilIsi[hidden]{display:none!important}
+.gil-row{display:grid;grid-template-columns:22px 44px 12px minmax(84px,104px) minmax(0,1fr) 40px;gap:8px;align-items:center;margin-top:10px}
+.gil-no{font-size:12px;color:var(--muted);text-align:center}
+.gil-dari,.gil-sampai-teks{font-variant-numeric:tabular-nums;font-size:15px;font-weight:600}
+.gil-row select{min-height:42px}
+.gil-row .gil-del{min-height:40px;padding:0;border-radius:10px}
+.gil-row select:disabled{opacity:1;background:var(--fieldoff)}
+.gil-add{margin-top:12px;font-size:14px;font-weight:600;background:transparent;color:var(--text);border:1px dashed var(--fieldline);border-radius:10px;padding:8px 14px;cursor:pointer;min-height:40px}
+.gil-add:hover{background:var(--soft)}
+.gil-add[hidden]{display:none!important}
+.gil-row select[data-k=s]{padding-left:10px;padding-right:26px}
+.gil-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:14px;font-variant-numeric:tabular-nums}
+.gil-bar{position:relative;height:34px;border-radius:10px;overflow:hidden;background:var(--fieldoff);margin-top:4px}
+.gil-bar div{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--text);border-right:2px solid var(--bg1);white-space:nowrap;overflow:hidden}
+.gil-cek{font-size:13px;margin:8px 0 0;line-height:1.5}
+.gil-cek.ok{color:var(--ok)}.gil-cek.err{color:var(--err)}
+@media (max-width:520px){.gil-row{grid-template-columns:42px 8px 100px minmax(0,1fr) 34px;gap:6px}.gil-no{display:none}.gil-dari,.gil-sampai-teks{font-size:14px}}
