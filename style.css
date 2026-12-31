@@ -209,3 +209,93 @@ h2{font-weight:700;letter-spacing:-.01em;font-size:18px}
 .gil-cek{font-size:13px;margin:8px 0 0;line-height:1.5}
 .gil-cek.ok{color:var(--ok)}.gil-cek.err{color:var(--err)}
 @media (max-width:520px){.gil-row{grid-template-columns:42px 8px 100px minmax(0,1fr) 34px;gap:6px}.gil-no{display:none}.gil-dari,.gil-sampai-teks{font-size:14px}}
+
+/* ===================== v13 — Batik Frost diperdalam ===================== */
+:root{
+  --glass:rgba(255,255,255,.56);--glassline:rgba(255,255,255,.7);--hl:rgba(255,255,255,.95);
+  --sheen:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.08) 42%,rgba(255,255,255,0) 70%);
+  --shadow:0 18px 50px -18px rgba(120,82,25,.28),0 2px 6px rgba(120,82,25,.06);
+  --blobA:rgba(244,189,94,.44);--blobB:rgba(236,140,88,.24);--blobC:rgba(96,168,160,.21);--blobD:rgba(11,29,38,.06);
+  --field:rgba(255,253,248,.86);--fieldline:rgba(170,140,90,.32);--fieldoff:rgba(242,236,224,.75);
+  --muted:#3f4643;--goldtext:#8a5a00;--motif:rgba(190,135,40,.09)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --glass:rgba(18,28,34,.55);--glassline:rgba(255,255,255,.12);--hl:rgba(255,255,255,.14);
+  --sheen:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02) 40%,rgba(255,255,255,0) 70%);
+  --shadow:0 18px 50px -18px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.25);
+  --blobA:rgba(244,189,94,.18);--blobB:rgba(205,105,65,.13);--blobC:rgba(60,150,145,.16);--blobD:rgba(120,140,255,.05);
+  --field:rgba(12,22,27,.78);--fieldline:rgba(255,255,255,.14);--fieldoff:rgba(22,36,42,.7);
+  --muted:#c3cccb;--goldtext:#F4BD5E;--motif:rgba(244,189,94,.05)}}
+:root[data-theme=dark]{
+  --glass:rgba(18,28,34,.55);--glassline:rgba(255,255,255,.12);--hl:rgba(255,255,255,.14);
+  --sheen:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02) 40%,rgba(255,255,255,0) 70%);
+  --shadow:0 18px 50px -18px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.25);
+  --blobA:rgba(244,189,94,.18);--blobB:rgba(205,105,65,.13);--blobC:rgba(60,150,145,.16);--blobD:rgba(120,140,255,.05);
+  --field:rgba(12,22,27,.78);--fieldline:rgba(255,255,255,.14);--fieldoff:rgba(22,36,42,.7);
+  --muted:#c3cccb;--goldtext:#F4BD5E;--motif:rgba(244,189,94,.05)}
+
+/* latar: bercak cahaya yang bergeser sangat pelan */
+body::before{background:
+  radial-gradient(36vmax 36vmax at 10% 6%,var(--blobA),transparent 62%),
+  radial-gradient(30vmax 30vmax at 94% 18%,var(--blobB),transparent 60%),
+  radial-gradient(42vmax 42vmax at 72% 98%,var(--blobC),transparent 62%),
+  radial-gradient(28vmax 28vmax at 18% 82%,var(--blobD),transparent 60%);
+  animation:melayang 48s ease-in-out infinite alternate}
+@keyframes melayang{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(2.5vw,-2vh,0) scale(1.06)}100%{transform:translate3d(-2vw,2.5vh,0) scale(1.02)}}
+
+/* kaca: lebih bening, blur lebih kuat, kilau tipis di tepi atas */
+.glass,.card,.hero-inner,.status,.banner{background:var(--sheen),var(--glass);border:1px solid var(--glassline);
+  box-shadow:var(--shadow),inset 0 1px 0 var(--hl),inset 0 0 0 1px rgba(255,255,255,.05);
+  -webkit-backdrop-filter:blur(28px) saturate(175%);backdrop-filter:blur(28px) saturate(175%)}
+.status.warn{background:var(--sheen),var(--warnbg)}
+.status.ok{background:var(--sheen),var(--okbg)}
+.card{border-radius:24px}
+.hero-inner{border-radius:26px}
+input,select{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:border-color .15s,box-shadow .15s}
+.seg button,.chip{transition:background .15s,border-color .15s,transform .1s}
+.seg button:active,.chip:active,.btn:active{transform:scale(.98)}
+.btn{box-shadow:0 10px 26px -8px rgba(227,169,60,.6),inset 0 1px 0 rgba(255,255,255,.6)}
+@media (max-width:959px){.c-submit{background:var(--sheen),var(--glass);-webkit-backdrop-filter:blur(24px) saturate(175%);backdrop-filter:blur(24px) saturate(175%)}}
+
+/* mode ringan & gerak dikurangi: tanpa blur dan tanpa animasi */
+.lite body::before{animation:none}
+.lite .glass,.lite .card,.lite .hero-inner,.lite .status,.lite .banner,.lite input,.lite select,.lite .c-submit{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.lite .card,.lite .hero-inner{background:var(--bg1)}
+@media (prefers-reduced-motion:reduce){body::before{animation:none}}
+
+/* 11: kontras teks */
+.eyebrow{color:var(--goldtext)}
+.hint,.status small,.legend{font-size:14px}
+.field>span{font-size:14px}
+
+/* 6: tanggal format Indonesia (kalender bawaan muncul saat diketuk) */
+.tglbox,.field>.tglbox{position:relative;display:flex;margin:0;font-size:16px;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:10px 14px;
+  background:var(--field);border:1px solid var(--fieldline);border-radius:12px;cursor:pointer}
+.tglbox:focus-within{border-color:var(--gold2);box-shadow:0 0 0 3px rgba(244,189,94,.35)}
+.tglbox.bad{border-color:var(--err);background-color:var(--badbg)}
+.tglbox .tgl-teks{margin:0;color:var(--text);font-size:16px;font-weight:600}
+.tgl-ic{width:20px;height:20px;flex:none;color:var(--goldtext)}
+.tglbox input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-height:0;padding:0;border:0}
+.tglbox input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+
+/* 5: laporanku di kotak status */
+.laporanku{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:12px;color:var(--text)}
+.lk-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.lk-top span{font-size:13px;color:var(--muted);white-space:nowrap}
+.lk-list{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:14px}
+.lk-item{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.lk-kosong{font-size:13.5px;color:var(--muted);margin-top:4px}
+
+/* 2 & 8: tata letak HP */
+@media (max-width:600px){
+  .c-host .row2{grid-template-columns:1fr}
+  .jam{grid-template-columns:1fr auto 1fr;gap:8px}
+  .jam select{text-align:left;padding-left:14px}
+  .chips{margin-top:8px}
+  .chip{flex:1}
+  .grid{grid-template-columns:1fr 1fr!important;gap:0 10px}
+  .grid .field>span{font-size:13px;min-height:2.6em;display:flex;align-items:flex-end;line-height:1.3}
+}
+html{background:linear-gradient(160deg,var(--bg1),var(--bg2)) fixed;min-height:100%}
+body{background:transparent}
+.tglbox .tgl-teks{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media (min-width:960px){.tglbox .tgl-teks{font-size:15px}}

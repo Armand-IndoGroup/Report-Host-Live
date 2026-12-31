@@ -12,7 +12,7 @@
 <script>try{var t=localStorage.getItem('tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <header class="hero">
@@ -34,8 +34,7 @@
       <div class="row2">
         <label class="field">
           <span>Tanggal Live</span>
-          <input type="date" id="tanggal" required>
-          <span class="tgl-teks" id="tglTeks"></span>
+          <span class="tglbox" id="tglBox"><span class="tgl-teks" id="tglTeks">Pilih tanggal</span><svg class="tgl-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input type="date" id="tanggal" required aria-label="Tanggal live"></span>
           <span class="chips"><button type="button" class="chip" data-hari="0">Hari ini</button><button type="button" class="chip" data-hari="1">Kemarin</button></span>
           <span class="malam" id="malam" hidden>🌙 Sudah lewat tengah malam — tanggal otomatis diisi <b>kemarin</b>. Ganti ke "Hari ini" hanya kalau live-nya memang setelah jam 00:00.</span>
         </label>
@@ -124,7 +123,7 @@
 </main>
 <footer>Data masuk langsung ke Google Sheet laporan Host Live.</footer>
 
-<script src="config.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="config.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

@@ -96,8 +96,11 @@
     const s = state.lastStatus, h = $('host').value, box = $('status');
     if (!s) return;
     const tgl = $('tanggal').value;
-    const hariIni = s.reports.filter(r => r.tanggal === tgl);
-    let html = '';
+    const hariIni = s.reports.filter(r => r.tanggal === tgl).sort((x, y) => x.mulai.localeCompare(y.mulai));
+    // Laporanku di tanggal yang dipilih (selalu tampil, juga saat kotak dilipat di HP)
+    let html = `<div class="laporanku"><div class="lk-top"><b>Laporanku · ${fmtTgl(tgl)}</b><span>${hariIni.length ? hariIni.length + ' terkirim' : 'belum ada'}</span></div>` +
+      (hariIni.length ? '<div class="lk-list">' + hariIni.map(r => `<span class="lk-item"><i class="ic ya">✓</i>${r.mulai}–${r.selesai} <b>${r.platform}</b></span>`).join('') + '</div>'
+        : '<div class="lk-kosong">Belum ada laporan untuk tanggal ini.</div>') + '</div>';
     const rentang = s.dari && s.sampai && s.sampai >= s.dari ? `${fmtTgl(s.dari)} – ${fmtTgl(s.sampai)}` : 'bulan ini';
     if (s.belum.length) {
       box.className = 'status c-status warn';
@@ -114,8 +117,6 @@
           '<small>Kalau memang tidak live di sesi itu (full konten, izin, dll.), hubungi admin.</small>';
       }
     } else { box.className = 'status c-status ok'; html += `<div class="judul" style="margin:0">✓ Semua laporan ${rentang} sudah lengkap</div>`; }
-    if (hariIni.length) html += `<div style="margin-top:8px">Sudah terkirim untuk ${fmtTgl(tgl)}:<ul>` +
-      hariIni.map(r => `<li>${r.mulai}–${r.selesai} · ${r.platform}</li>`).join('') + '</ul></div>';
     box.innerHTML = html;
     const t = document.getElementById('lihatSemua');
     if (t) t.addEventListener('click', () => { box.dataset.semua = box.dataset.semua === h ? '' : h; renderStatus(); });
@@ -143,7 +144,7 @@
   }
 
   /* ---------- error per kolom ---------- */
-  function wadah(id) { const el = $(id); return el.type === 'hidden' ? document.querySelector(`.jam[data-for=${id}]`) : el; }
+  function wadah(id) { const el = $(id); if (id === 'tanggal') return $('tglBox'); return el.type === 'hidden' ? document.querySelector(`.jam[data-for=${id}]`) : el; }
   function fieldErr(id, msg) {
     const w = wadah(id), f = w.closest('.field');
     let fe = f.querySelector('.fe');
@@ -166,9 +167,10 @@
   }
 
   /* ---------- tanggal tertulis & ringkasan ---------- */
+  $('tglBox').addEventListener('click', () => { try { $('tanggal').showPicker(); } catch (e) { $('tanggal').focus(); } });
   function tulisTgl() {
     const t = $('tanggal').value;
-    $('tglTeks').textContent = t ? new Date(t + 'T00:00:00Z').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
+    $('tglTeks').textContent = t ? new Date(t + 'T00:00:00Z').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : 'Pilih tanggal';
     fieldErr('tanggal', t && t > isoToday() ? 'Tanggal live tidak boleh di masa depan.' : '');
   }
   function ringkas() {
@@ -436,6 +438,11 @@
       catch (e1) {                       // koneksi putus / terlalu lama → coba sekali lagi otomatis
         info.textContent = 'Koneksi lambat, mencoba lagi otomatis… jangan tutup halaman ini.';
         await new Promise(r => setTimeout(r, 2000));
+        res = await postJSON(body, 60000);
+      }
+      for (let n = 0; n < 2 && res && !res.ok && res.sibuk; n++) {   // server sibuk → coba lagi otomatis (kode kirim sama, tidak dobel)
+        info.textContent = 'Server sedang ramai, mencoba lagi otomatis… jangan tutup halaman ini.';
+        await new Promise(r => setTimeout(r, 4000 + n * 4000));
         res = await postJSON(body, 60000);
       }
       const sudah = !res.ok && res.duplicate;  // laporan yang sama sudah tersimpan sebelumnya
